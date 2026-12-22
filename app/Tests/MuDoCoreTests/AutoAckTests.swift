@@ -150,3 +150,20 @@ import Testing
         #expect(cache.tmuxSockets(for: [keys[3], keys[4]]).isEmpty)
     }
 }
+
+@Suite struct AutoAckKiroCrewTests {
+    private func row(_ id: String, _ terminal: TerminalInfo?) -> SessionRow {
+        let session = Session(id: id, agent: "claude", host: "devbox", cwd: "/x/proj", project: "proj",
+                              state: .done, stateSince: utc(2026, 10, 17, 0, 0, 0), lastPrompt: "", terminal: terminal)
+        return SessionRow(id: SessionKey(serverID: UUID(), sessionID: id), session: session, serverName: "s",
+                          bucket: .done,
+                          since: utc(2026, 10, 17, 0, 0, 0), elapsed: 0, blinking: false, offline: false)
+    }
+
+    @Test func kiroCrewWithoutSlackIsNeverACandidate() {
+        let rows = [row("dash", TerminalInfo(kirocrew: true)),
+                    row("slack", TerminalInfo(slackChannel: "C0123456789", kirocrew: true)),
+                    row("plain", nil)]
+        #expect(AutoAck.candidates(rows, alreadyAcked: []).map(\.session.id) == ["slack", "plain"])
+    }
+}

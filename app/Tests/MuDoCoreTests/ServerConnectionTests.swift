@@ -78,6 +78,16 @@ func eventually(_ condition: () -> Bool) async -> Bool {
         conn.stop()
     }
 
+    @Test func streamURLOptsInToKiroCrewSessionsOnlyWhenAsked() {
+        let store = SessionStore(clock: { Date() })
+        func url(_ show: Bool) -> String {
+            ServerConnection(config: server, token: "tok", store: store, transport: FakeTransport([]),
+                             showKiroCrew: show).streamURL.absoluteString
+        }
+        #expect(url(false) == "http://h:7879/v1/stream")
+        #expect(url(true) == "http://h:7879/v1/stream?show_kirocrew=1")
+    }
+
     @Test func statusConnectingThenConnected() async {
         let transport = FakeTransport([.eventsThenHang([Self.snapshot])])
         let (store, conn) = make(transport, SleepRecorder())

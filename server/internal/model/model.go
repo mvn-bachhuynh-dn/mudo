@@ -75,4 +75,5 @@ type Terminal struct {
 	SlackChannel  string `json:"slack_channel,omitempty"`   // KIROCREW_CHANNEL_ID: Slack channel of a KiroCrew session
 	SlackTeam     string `json:"slack_team,omitempty"`      // KIROCREW_SLACK_TEAM_ID: its Slack workspace
 	SlackThread   string `json:"slack_thread,omitempty"`    // thread ts from KIROCREW_SESSION_KEY: the thread the bot answers in
+	KiroCrew      bool   `json:"kirocrew,omitempty"`        // KIROCREW_SPAWNED=1: run by KiroCrew
 }

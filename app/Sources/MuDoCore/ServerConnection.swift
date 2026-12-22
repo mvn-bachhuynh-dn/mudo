@@ -35,6 +35,8 @@ public protocol EventTransport: Sendable {
 @MainActor
 public final class ServerConnection {
     public let config: ServerConfig
+    /// Ask mudod for KiroCrew sessions without a Slack channel too (it hides them by default).
+    public let showKiroCrew: Bool
     private let token: String
     private let store: SessionStore
     private let transport: any EventTransport
@@ -45,10 +47,12 @@ public final class ServerConnection {
     private var task: Task<Void, Never>?
 
     public init(config: ServerConfig, token: String, store: SessionStore, transport: any EventTransport,
+                showKiroCrew: Bool = false,
                 sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
                 onAckRetry: @escaping @MainActor ([SessionKey]) -> Void = { _ in },
                 onSkip: @escaping @MainActor (_ event: String, _ error: any Error) -> Void = { _, _ in }) {
         self.config = config
+        self.showKiroCrew = showKiroCrew
         self.token = token
         self.store = store
         self.transport = transport
@@ -58,7 +62,8 @@ public final class ServerConnection {
     }
 
     public var streamURL: URL {
-        config.daemonURL.appending(path: "v1/stream")
+        let url = config.daemonURL.appending(path: "v1/stream")
+        return showKiroCrew ? url.appending(queryItems: [URLQueryItem(name: "show_kirocrew", value: "1")]) : url
     }
 
     public func start() {

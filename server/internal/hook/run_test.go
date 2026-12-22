@@ -119,22 +119,21 @@ func TestRunRecoversFromPanic(t *testing.T) {
 	}
 }
 
-func TestRunSkipsKiroCrewAgentsWithoutChannel(t *testing.T) {
+func TestRunPostsKiroCrewSessions(t *testing.T) {
 	srv, got := capture(t)
 	o := options(t, srv.URL, `{"hook_event_name":"Stop","session_id":"bg"}`)
 	o.Env = envOf(map[string]string{"KIROCREW_SPAWNED": "1"})
 	Run(o)
-	select {
-	case ev := <-got:
-		t.Fatalf("posted %+v for a channel-less KiroCrew agent", ev)
-	case <-time.After(200 * time.Millisecond):
+	ev := next(t, got)
+	if ev.Terminal == nil || !ev.Terminal.KiroCrew || ev.Terminal.SlackChannel != "" {
+		t.Fatalf("terminal = %+v, want kirocrew without slack channel", ev.Terminal)
 	}
 
 	o = options(t, srv.URL, `{"hook_event_name":"Stop","session_id":"slack"}`)
 	o.Env = envOf(map[string]string{"KIROCREW_SPAWNED": "1", "KIROCREW_CHANNEL_ID": "C0123456789"})
 	Run(o)
-	ev := next(t, got)
-	if ev.Terminal == nil || ev.Terminal.SlackChannel != "C0123456789" {
-		t.Fatalf("terminal = %+v, want slack channel C0123456789", ev.Terminal)
+	ev = next(t, got)
+	if ev.Terminal == nil || !ev.Terminal.KiroCrew || ev.Terminal.SlackChannel != "C0123456789" {
+		t.Fatalf("terminal = %+v, want kirocrew with slack channel C0123456789", ev.Terminal)
 	}
 }

@@ -18,6 +18,7 @@ final class AppSettings {
         static let dodgeWindow = "dodgeWindowMs"
         static let autoAck = "autoAckInView"
         static let slackTeam = "slackTeamID"
+        static let showKiroCrew = "showKiroCrewSessionsWithoutSlack"
         static let checkUpdates = "checkForUpdates"
         static let showAccounts = "showAccountsTab"
         static let sortAccounts = "sortAccountsUsableFirst"
@@ -76,6 +77,11 @@ final class AppSettings {
         didSet { defaults.set(slackTeamID, forKey: Key.slackTeam) }
     }
 
+    /// Also list KiroCrew sessions that have no Slack channel (dashboard, API, background).
+    var showKiroCrewSessionsWithoutSlack: Bool {
+        didSet { defaults.set(showKiroCrewSessionsWithoutSlack, forKey: Key.showKiroCrew) }
+    }
+
     /// Check GitHub once a day for a newer release (never installs anything).
     var checkForUpdates: Bool {
         didSet { defaults.set(checkForUpdates, forKey: Key.checkUpdates) }
@@ -132,6 +138,7 @@ final class AppSettings {
         dodgeWindowMs = Dodge.clampWindowMs(defaults.object(forKey: Key.dodgeWindow) as? Int)
         autoAckInView = defaults.object(forKey: Key.autoAck) as? Bool ?? true
         slackTeamID = defaults.string(forKey: Key.slackTeam) ?? ""
+        showKiroCrewSessionsWithoutSlack = defaults.bool(forKey: Key.showKiroCrew)
         checkForUpdates = defaults.object(forKey: Key.checkUpdates) as? Bool ?? true
         showAccountsTab = defaults.object(forKey: Key.showAccounts) as? Bool ?? true
         sortAccountsUsableFirst = defaults.object(forKey: Key.sortAccounts) as? Bool ?? true

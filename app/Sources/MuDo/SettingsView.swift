@@ -108,9 +108,12 @@ struct SettingsView: View {
                 Text("A finished session you are already looking at is marked seen without a click.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("Slack") {
+            Section("KiroCrew") {
                 TextField("Workspace ID", text: $settings.slackTeamID, prompt: Text("T0123456789"))
                 Text("Used when a KiroCrew session does not carry its own. Opens the Slack app, or Slack web in Chrome. Empty: through slack.com.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Show KiroCrew sessions without Slack", isOn: $settings.showKiroCrewSessionsWithoutSlack)
+                Text("Off by default. These are dashboard and background sessions; a click only marks them seen. Upgrade mudod on each server for this to take effect.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Hidden sessions") {
@@ -145,6 +148,7 @@ struct SettingsView: View {
         .onChange(of: settings.staleMinutes) { model.applySettings() }
         .onChange(of: settings.snoozeMinutes) { model.applySettings() }
         .onChange(of: settings.hideIdleAfterHours) { model.applySettings() }
+        .onChange(of: settings.showKiroCrewSessionsWithoutSlack) { model.applySettings() }
         .onChange(of: settings.showOnAllDisplays) { model.onPanelLayoutChange?() }
         .onChange(of: settings.dodgeOnHover) { model.onDodgeSettingChange?() }
         .onAppear { ignoredText = settings.ignoredPaths.joined(separator: "\n") }

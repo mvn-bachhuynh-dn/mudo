@@ -89,6 +89,31 @@ import Testing
             == .slack(channel: "C0123456789", team: nil, thread: nil))
     }
 
+    @Test func kiroCrewWithoutSlackFocusesNothing() {
+        let t = TerminalInfo(program: "vscode", codeServer: true, sshClientIp: "100.64.0.20",
+                             sshClientPort: 50000, kirocrew: true)
+        for s in [server("http://127.0.0.1:7879", codeServer: cs), server("http://100.64.0.10:7879", codeServer: cs),
+                  server("http://100.64.0.10:7879")] {
+            #expect(FocusPlan.plan(server: s, session: session(t)) == .kirocrew)
+        }
+        let badChannel = TerminalInfo(slackChannel: "nope", kirocrew: true)
+        #expect(FocusPlan.plan(server: server("http://100.64.0.10:7879", codeServer: cs), session: session(badChannel))
+            == .kirocrew)
+    }
+
+    @Test func kiroCrewFromSlackStillGoesToSlack() {
+        let t = TerminalInfo(slackChannel: "C0123456789", kirocrew: true)
+        #expect(FocusPlan.plan(server: server("http://100.64.0.10:7879", codeServer: cs), session: session(t))
+            == .slack(channel: "C0123456789", team: nil, thread: nil))
+    }
+
+    @Test func kiroCrewFlagDecodesAndIsOptional() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        #expect(try decoder.decode(TerminalInfo.self, from: Data(#"{"kirocrew":true}"#.utf8)).kirocrew == true)
+        #expect(try decoder.decode(TerminalInfo.self, from: Data("{}".utf8)).kirocrew == nil)
+    }
+
     @Test func invalidSlackChannelFallsBack() {
         let t = TerminalInfo(codeServer: true, slackChannel: "nope")
         let valid = TerminalInfo(codeServer: true)

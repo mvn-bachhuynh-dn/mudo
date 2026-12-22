@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -117,6 +118,13 @@ func expectEvent(t *testing.T, r *bufio.Reader, want string) string {
 	}
 }
 
+// hookEnv is the test's environment without KiroCrew variables: running the
+// tests from a KiroCrew agent must not mark the session as its own.
+func hookEnv(home string) []string {
+	env := slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "KIROCREW_") })
+	return append(env, "HOME="+home)
+}
+
 func TestHookToStreamEndToEnd(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the binary")
@@ -137,7 +145,7 @@ func TestHookToStreamEndToEnd(t *testing.T) {
 	expectEvent(t, r, "snapshot")
 
 	hook := exec.Command(bin, "hook", "--agent", "claude", "--ingest", "http://"+ingestAddr+"/event")
-	hook.Env = append(os.Environ(), "HOME="+home)
+	hook.Env = hookEnv(home)
 	hook.Stdin = strings.NewReader(`{"hook_event_name":"UserPromptSubmit","session_id":"e2e","cwd":"/w/api","prompt":"hello"}`)
 	out, err := hook.CombinedOutput()
 	if err != nil || len(out) != 0 {
@@ -171,7 +179,7 @@ func TestHookIsSilentWhenDaemonIsDown(t *testing.T) {
 	bin := buildBinary(t)
 	home := t.TempDir()
 	hook := exec.Command(bin, "hook", "--agent", "kiro", "--ingest", "http://127.0.0.1:1/event")
-	hook.Env = append(os.Environ(), "HOME="+home)
+	hook.Env = hookEnv(home)
 	hook.Stdin = strings.NewReader(`{"hook_event_name":"Stop","session_id":"x"}`)
 	out, err := hook.CombinedOutput()
 	if err != nil || len(out) != 0 {
