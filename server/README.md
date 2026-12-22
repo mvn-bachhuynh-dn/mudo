@@ -82,6 +82,8 @@ Without `cswap` both answer 404. One cswap command runs at a time; each has a 20
 
 The hook records where the agent runs (`TERM_PROGRAM`, code-server, TTY, iTerm2 session id, tmux socket/pane/binary, `SSH_CONNECTION`) and the daemon stores it on the session as `terminal`, so the app can focus the right terminal tab or editor window. Inside tmux on a server, `SSH_CONNECTION` is taken from the most recently active tmux client. Missing fields never fail the hook.
 
+Sessions run by KiroCrew (`KIROCREW_SPAWNED=1`) carry `terminal.kirocrew`. `GET /v1/stream` leaves out those without a Slack channel unless the client asks with `?show_kirocrew=1` (or `true`). Upgrade with `mudod install`, which restarts the service: a daemon still running the old build would show these sessions to every client once the new hook sends them.
+
 ## Check it works
 
 ```bash

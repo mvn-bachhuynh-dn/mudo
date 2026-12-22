@@ -74,7 +74,8 @@ final class AppModel {
             current[config.id] = settings.token(for: config.id) ?? tokens[config.id] ?? ""
         }
         for (id, connection) in connections {
-            if wanted[id] != connection.config || current[id] != tokens[id] {
+            if wanted[id] != connection.config || current[id] != tokens[id]
+                || connection.showKiroCrew != settings.showKiroCrewSessionsWithoutSlack {
                 connection.stop()
                 connections[id] = nil
             }
@@ -85,6 +86,7 @@ final class AppModel {
             let name = config.name
             let connection = ServerConnection(
                 config: config, token: token, store: store, transport: URLSessionTransport(),
+                showKiroCrew: settings.showKiroCrewSessionsWithoutSlack,
                 onAckRetry: { [weak self] keys in self?.retryAcks(keys) },
                 onSkip: { event, error in
                     Self.streamLog.error("Skipped \(event, privacy: .public) message from \(name, privacy: .public): \(String(describing: error), privacy: .public)")
@@ -118,6 +120,8 @@ final class AppModel {
             case nil:
                 break
             }
+        case .kirocrew:
+            break // nothing to focus: the click only acks
         case .none:
             onNeedsCodeServer?()
         }

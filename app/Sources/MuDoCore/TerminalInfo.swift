@@ -24,12 +24,14 @@ public struct TerminalInfo: Codable, Equatable, Sendable {
     public var slackTeam: String?
     /// The Slack thread (message ts) the KiroCrew bot answers in.
     public var slackThread: String?
+    /// The agent is run by KiroCrew. nil from a mudod older than this field.
+    public var kirocrew: Bool?
 
     public init(program: String? = nil, codeServer: Bool? = nil, tty: String? = nil,
                 itermSession: String? = nil, tmuxSocket: String? = nil, tmuxPane: String? = nil,
                 tmuxBin: String? = nil, sshClientIp: String? = nil, sshClientPort: Int? = nil,
                 sshServerIp: String? = nil, sshServerPort: Int? = nil, slackChannel: String? = nil, slackTeam: String? = nil,
-                slackThread: String? = nil) {
+                slackThread: String? = nil, kirocrew: Bool? = nil) {
         self.program = program
         self.codeServer = codeServer
         self.tty = tty
@@ -44,7 +46,11 @@ public struct TerminalInfo: Codable, Equatable, Sendable {
         self.slackChannel = slackChannel
         self.slackTeam = slackTeam
         self.slackThread = slackThread
+        self.kirocrew = kirocrew
     }
+
+    /// Run by KiroCrew outside Slack. Only meaningful on a `validated()` value.
+    var isKiroCrewWithoutSlack: Bool { kirocrew == true && slackChannel == nil }
 
     /// Drops fields that fail spec 5.1's validation.
     public func validated() -> TerminalInfo {

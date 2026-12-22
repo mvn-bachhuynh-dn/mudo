@@ -10,6 +10,8 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"slices"
+	"strconv"
 	"time"
 
 	"mudo/internal/machine"
@@ -116,6 +118,12 @@ type pingMsg struct {
 	ServerNow time.Time `json:"server_now"`
 }
 
+// hiddenKiroCrew reports whether s is a KiroCrew session without a Slack
+// channel (dashboard, API, background). Clients must opt in to see these.
+func hiddenKiroCrew(s model.Session) bool {
+	return s.Terminal != nil && s.Terminal.KiroCrew && s.Terminal.SlackChannel == ""
+}
+
 func stream(st *store.Store, o ClientOptions) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		flusher, ok := w.(http.Flusher)
@@ -123,6 +131,8 @@ func stream(st *store.Store, o ClientOptions) http.HandlerFunc {
 			http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 			return
 		}
+		showKiroCrew, _ := strconv.ParseBool(r.URL.Query().Get("show_kirocrew"))
+
 		h := w.Header()
 		h.Set("Content-Type", "text/event-stream")
 		h.Set("Cache-Control", "no-cache")
@@ -130,6 +140,9 @@ func stream(st *store.Store, o ClientOptions) http.HandlerFunc {
 
 		ch, snap, cancel := st.Subscribe(o.SubBuffer)
 		defer cancel()
+		if !showKiroCrew {
+			snap = slices.DeleteFunc(snap, hiddenKiroCrew) // snap is this subscriber's own copy
+		}
 		if err := writeEvent(w, "snapshot", snapshotMsg{ServerNow: o.Now().UTC(), Host: o.Host, Sessions: snap}); err != nil {
 			return
 		}
@@ -150,6 +163,9 @@ func stream(st *store.Store, o ClientOptions) http.HandlerFunc {
 				}
 				switch m.Type {
 				case store.MsgUpsert:
+					if !showKiroCrew && hiddenKiroCrew(m.Session) {
+						continue
+					}
 					err = writeEvent(w, "upsert", upsertMsg{ServerNow: o.Now().UTC(), Session: m.Session})
 				case store.MsgRemove:
 					err = writeEvent(w, "remove", removeMsg{ServerNow: o.Now().UTC(), ID: m.ID})

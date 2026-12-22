@@ -88,8 +88,12 @@ public enum AutoAck {
     }
 
     /// Rows to check this tick: state `.done`, not offline, key not in `alreadyAcked`; in row order.
+    /// KiroCrew sessions without Slack have no place to be seen, so they are never candidates.
     public static func candidates(_ rows: [SessionRow], alreadyAcked: Set<SessionKey>) -> [SessionRow] {
-        rows.filter { $0.session.state == .done && !$0.offline && !alreadyAcked.contains($0.id) }
+        rows.filter {
+            $0.session.state == .done && !$0.offline && !alreadyAcked.contains($0.id)
+                && $0.session.terminal?.validated().isKiroCrewWithoutSlack != true
+        }
     }
 
     /// Auto-acked keys whose session is still `done`, so a later `done` can be auto-acked again.

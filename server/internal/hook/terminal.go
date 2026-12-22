@@ -25,6 +25,7 @@ func CaptureTerminal(env func(string) string, d TerminalDeps, agentPID int) *mod
 		Program:    env("TERM_PROGRAM"),
 		CodeServer: env("VSCODE_PROXY_URI") != "",
 		TmuxPane:   env("TMUX_PANE"),
+		KiroCrew:   env("KIROCREW_SPAWNED") == "1",
 	}
 	if id := env("ITERM_SESSION_ID"); id != "" {
 		t.ITermSession = id[strings.LastIndex(id, ":")+1:]

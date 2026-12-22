@@ -307,7 +307,7 @@ A small iPhone app shows the sessions of all your servers and, with `cswap`, the
 
 When the exact target cannot be found, the click activates the owning app; it never opens a new terminal window or tab. Warp, Alacritty, kitty and WezTerm are only activated.
 
-A KiroCrew session started from Slack opens its Slack channel instead. With the workspace ID (from `KIROCREW_SLACK_TEAM_ID` if KiroCrew passes it, else Settings > Slack) it opens in the Slack app, or, without the app, in Slack web in Chrome, reusing a tab of that workspace. Slack web goes straight to the thread the bot answers in (its ts comes from `KIROCREW_SESSION_KEY`); the Slack app opens the channel only, since its links have no documented thread parameter. Without the ID it goes through slack.com in the browser. KiroCrew background sessions (no channel) are not shown.
+A KiroCrew session started from Slack opens its Slack channel instead. With the workspace ID (from `KIROCREW_SLACK_TEAM_ID` if KiroCrew passes it, else Settings > KiroCrew) it opens in the Slack app, or, without the app, in Slack web in Chrome, reusing a tab of that workspace. Slack web goes straight to the thread the bot answers in (its ts comes from `KIROCREW_SESSION_KEY`); the Slack app opens the channel only, since its links have no documented thread parameter. Without the ID it goes through slack.com in the browser. KiroCrew sessions without a Slack channel (dashboard, API and background sessions) are hidden by default. Settings > KiroCrew > **Show KiroCrew sessions without Slack** lists them; a click only marks them seen, and they are never auto-acknowledged. It needs an upgraded `mudod` on each server. The iPhone app does not show them. KiroCrew agents whose home directory has no MuDo hooks are not shown either way.
 
 **SSH sessions.** The hook on the server records `SSH_CONNECTION`; the app matches it against the Mac's established `ssh` connections (`lsof`), first by both ports, then by a single connection to that server address and port. This works over the LAN and Tailscale alike, as long as the server sees the Mac's own connection (no jump host rewriting it). Inside tmux on the server, the address of the most recently active tmux client is used. Not supported, with activation of the frontmost terminal app as fallback:
 
@@ -323,6 +323,7 @@ When exactly one plain `ssh` to that server is open, a click may land on that ta
 <img src="docs/images/settings.png" width="481" alt="Settings: Monitor this Mac on; a remote server devbox with daemon and code-server URLs, and This Mac on 127.0.0.1:7879">
 
 - Servers: name, daemon URL, code-server URL, token (stored in the Keychain); Save / Remove; paste a `mudo://add` link to add one. **Test** checks the values in the fields (saved or not): the daemon answers `/v1/health` and accepts the token, and the code-server URL answers HTTP.
+- KiroCrew: Slack workspace ID; "Show KiroCrew sessions without Slack" (default off).
 - Alerts: Blink after N min, Snooze for N min, Auto-acknowledge when already in view (default on).
 - Hidden sessions: one folder pattern per line, `*` matches anything (including `/`), matched against the full session folder. Defaults: `*/kirocrew-workspace/_bg*`, `/tmp/*`.
 - Accounts tab: "Show Accounts tab (cswap)" (default on; shown only when `cswap` is found on this Mac or on a server).

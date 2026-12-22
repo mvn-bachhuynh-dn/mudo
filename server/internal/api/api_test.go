@@ -339,3 +339,68 @@ func TestCswapFailureIs502(t *testing.T) {
 		t.Fatalf("status %d, want 502", resp.StatusCode)
 	}
 }
+
+func kiro(id, channel string) model.Event {
+	ev := prompt(id)
+	ev.Terminal = &model.Terminal{KiroCrew: true, SlackChannel: channel}
+	return ev
+}
+
+// streamIDs returns the IDs in the snapshot of /v1/stream+query, then the IDs
+// upserted by the events applied after it, up to the "last" sentinel.
+func streamIDs(t *testing.T, query string) (snapshot, upserts []string) {
+	t.Helper()
+	st, srv := setup(t)
+	st.Apply(prompt("plain"))
+	st.Apply(kiro("dash", ""))
+	st.Apply(kiro("slack", "C0123456789"))
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	resp := request(t, ctx, "GET", srv.URL+"/v1/stream"+query, "secret")
+	defer resp.Body.Close()
+	r := bufio.NewReader(resp.Body)
+
+	name, data := readEvent(t, r)
+	var snap snapshotMsg
+	if err := json.Unmarshal(data, &snap); err != nil || name != "snapshot" {
+		t.Fatalf("first event %s %s (%v)", name, data, err)
+	}
+	for _, s := range snap.Sessions {
+		snapshot = append(snapshot, s.ID)
+	}
+
+	st.Apply(kiro("dash2", ""))
+	st.Apply(kiro("slack2", "C0123456789"))
+	st.Apply(prompt("last"))
+	for {
+		name, data = readEvent(t, r)
+		if name != "upsert" {
+			continue
+		}
+		var up upsertMsg
+		if err := json.Unmarshal(data, &up); err != nil {
+			t.Fatal(err)
+		}
+		upserts = append(upserts, up.Session.ID)
+		if up.Session.ID == "last" {
+			return snapshot, upserts
+		}
+	}
+}
+
+func TestStreamKiroCrewFilter(t *testing.T) {
+	for _, c := range []struct{ query, snapshot, upserts string }{
+		{"", "plain slack", "slack2 last"},
+		{"?show_kirocrew=0", "plain slack", "slack2 last"},
+		{"?show_kirocrew=1", "dash plain slack", "dash2 slack2 last"},
+		{"?show_kirocrew=true", "dash plain slack", "dash2 slack2 last"},
+	} {
+		snapshot, upserts := streamIDs(t, c.query)
+		if got := strings.Join(snapshot, " "); got != c.snapshot {
+			t.Errorf("%q snapshot = %q, want %q", c.query, got, c.snapshot)
+		}
+		if got := strings.Join(upserts, " "); got != c.upserts {
+			t.Errorf("%q upserts = %q, want %q", c.query, got, c.upserts)
+		}
+	}
+}
